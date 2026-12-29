@@ -1,0 +1,2 @@
+# dmarcanal
+DMARC analysis scripts
