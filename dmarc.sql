@@ -8,7 +8,7 @@
 -- Table structure for table `failure`
 --
 
-DROP TABLE IF EXISTS `failure`;
+/* DROP TABLE IF EXISTS `failure`; */
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `failure` (
@@ -27,14 +27,14 @@ CREATE TABLE `failure` (
   KEY `sourceip` (`sourceip`),
   KEY `fromdomain` (`fromdomain`),
   KEY `bouncedomain` (`bouncedomain`)
-) ENGINE=InnoDB AUTO_INCREMENT=5058 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
 -- Table structure for table `report`
 --
 
-DROP TABLE IF EXISTS `report`;
+/* DROP TABLE IF EXISTS `report`; */
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `report` (
@@ -54,31 +54,14 @@ CREATE TABLE `report` (
   PRIMARY KEY (`serial`),
   UNIQUE KEY `domain` (`org`,`domain`,`reportid`),
   KEY `dom` (`domain`)
-) ENGINE=InnoDB AUTO_INCREMENT=666168 DEFAULT CHARSET=ascii;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Table structure for table `rptrecdkim`
---
-
-DROP TABLE IF EXISTS `rptrecdkim`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `rptrecdkim` (
-  `recserial` int unsigned NOT NULL,
-  `dkimdomain` varchar(255) DEFAULT NULL,
-  `dkimselector` varchar(255) DEFAULT NULL,
-  `dkimresult` enum('none','neutral','pass','fail','temperror','permerror') DEFAULT NULL,
-  KEY `recserial` (`recserial`),
-  CONSTRAINT `rptrecdkim_ibfk_1` FOREIGN KEY (`recserial`) REFERENCES `rptrecord` (`recserial`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=ascii;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
 -- Table structure for table `rptrecord`
 --
 
-DROP TABLE IF EXISTS `rptrecord`;
+/* DROP TABLE IF EXISTS `rptrecord`; */
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `rptrecord` (
@@ -96,14 +79,31 @@ CREATE TABLE `rptrecord` (
   KEY `serial` (`serial`,`ip`),
   KEY `serial6` (`serial`,`ip6`),
   CONSTRAINT `rptrecord_ibfk_1` FOREIGN KEY (`serial`) REFERENCES `report` (`serial`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=10828919 DEFAULT CHARSET=ascii;
+) ENGINE=InnoDB DEFAULT CHARSET=ascii;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `rptrecdkim`
+--
+
+/* DROP TABLE IF EXISTS `rptrecdkim`; */
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `rptrecdkim` (
+  `recserial` int unsigned NOT NULL,
+  `dkimdomain` varchar(255) DEFAULT NULL,
+  `dkimselector` varchar(255) DEFAULT NULL,
+  `dkimresult` enum('none','neutral','pass','fail','temperror','permerror') DEFAULT NULL,
+  KEY `recserial` (`recserial`),
+  CONSTRAINT `rptrecdkim_ibfk_1` FOREIGN KEY (`recserial`) REFERENCES `rptrecord` (`recserial`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
 -- Table structure for table `rptrecspf`
 --
 
-DROP TABLE IF EXISTS `rptrecspf`;
+/* DROP TABLE IF EXISTS `rptrecspf`; */
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `rptrecspf` (
