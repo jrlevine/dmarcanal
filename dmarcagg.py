@@ -258,7 +258,7 @@ def dmagg(h,f):
                         ids = elf(rec, 'identities', noneok=True)
                     if ids is not None:
                         hf = elf(ids, 'header_from', noneok=True)
-                        if hf:
+                        if hf is not None:
                             identifier_hfrom = hf.text
                         else:
                             print("Missing header_from")
