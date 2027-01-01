@@ -261,7 +261,8 @@ def dmagg(h,f):
                         if hf is not None:
                             identifier_hfrom = hf.text
                         else:
-                            print("Missing header_from")
+                            if debug:
+                                print("Missing header_from")
                             identifier_hfrom = None
                     else:
                         print("no header_from")
