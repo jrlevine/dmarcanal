@@ -251,6 +251,7 @@ def dmagg(h,f):
                             prc = elf(preason, 'comment', noneok=True)
                             if prc is not None and prc.text is not None:
                                 reason += '/' + prc.text
+                            reason = reason[:254]   # not too long
 
                     ids = elf(rec, 'identifiers', noneok=True)
                     if ids is None:
