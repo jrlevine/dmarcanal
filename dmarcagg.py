@@ -10,10 +10,12 @@ import zipfile
 import io
 import xml.etree.ElementTree as ET
 from email.header import Header, decode_header, make_header
+from time import sleep
 
-db = pymysql.connect(user='dmarc',passwd='x',db='dmarc', use_unicode=True)
+db = pymysql.connect(user='dmarc',password='x',database='dmarc', use_unicode=True)
 
 ntry = 5                                # number of sql retries
+debug = False
 
 def dmagg(h,f):
     try:
@@ -47,7 +49,7 @@ def dmagg(h,f):
                 ex = ep
                 break
             elif et in ('zip', 'x-zip-compressed'):
-                v =  'z'
+                v = 'z'
                 ex = ep
                 break
             else:
@@ -69,7 +71,7 @@ def dmagg(h,f):
                     print("mystery filename", fn)
 
     if not ex:
-        print("no attachment found")
+        print("??? no attachment found")
         return
 
     # extract and decode the file
@@ -78,7 +80,7 @@ def dmagg(h,f):
         try:
             xml = gzip.decompress(c)
         except Exception as err:
-            print("gunzip failed", err)
+            print("??? gunzip failed", err)
             return
     elif v == 'z':
         try:
@@ -88,22 +90,21 @@ def dmagg(h,f):
                 with z.open(zn[0]) as f:
                     xml = f.read()
         except Exception as err:
-            print("unzip failed", err)
+            print("??? unzip failed", err)
             return
     else:
-        print("mystery type", v)
+        print("??? mystery type", v)
         return
             
     # process the XML
     try:
         xp = ET.fromstring(xml)
     except Exception as err:
-        print("bad XML", err)
+        print("??? bad XML", err)
         return
 
     # for german pedants
     ns = { 'a': "urn:ietf:params:xml:ns:dmarc-2.0" }
-
     def elf(e, a, noneok=False):
         """
         element find
@@ -115,8 +116,7 @@ def dmagg(h,f):
         m = e.find(f"a:{a}", ns)
         if m is not None or noneok:
             return m
-        print(f"No attribute {a} in {e}")
-        throw
+        raise Exception(f"No attribute {a} in {e}")
 
     def elfall(e, a, noneok=False):
         """
@@ -124,13 +124,16 @@ def dmagg(h,f):
         find attribute a in e
         """
         m = e.findall(a)
-        if m is not None:
+        #if debug:
+        #    print("findall", a, m)
+        if m is not None and len(m) > 0:
             return m
         m = e.findall(f"a:{a}", ns)
+        #if debug:
+        #    print("findall2", a, m)
         if m is not None or noneok:
             return m
-        print(f"No attribute {a} in {e}")
-        exit(1)
+        raise Exception(f"No attribute {a} in {e}")
 
     metadata = elf(xp, 'report_metadata')
     daterange = elf(metadata, 'date_range')
@@ -142,23 +145,35 @@ def dmagg(h,f):
     b = elf(daterange, 'end')
     eto = b.text.strip()
     if not eto.isdecimal() or eto == "0":
-        print("bogus to date", eto)
+        print("??? bogus to date", eto)
         return
     b = elf(metadata, 'org_name')
     eorg = b.text
+    if eorg is None:
+        eorg = ''
+    
     b = elf(metadata, 'report_id')
     eid = b.text
+    if eid is None:
+        eid = ''
     eemail = elf(metadata, 'email', noneok=True)
     if eemail is not None:
         eemail = eemail.text
+    else:
+        eemail = ''
     extra = elf(metadata, 'extra_contact_info', noneok=True)
     if extra is not None:
         extra = extra.text
+    else:
+        extra = ''
     #print(efrom, eto, eorg, eid, eemail, extra)
 
     polpub = elf(xp, 'policy_published')
     b = elf(polpub, 'domain')
     domain = b.text
+    if domain == '' or domain is None:
+        print("??? Empty domain")
+        return
     policy_adkim = elf(polpub, 'adkim', noneok=True)
     if policy_adkim is not None:
         policy_adkim = policy_adkim.text
@@ -186,7 +201,7 @@ def dmagg(h,f):
                 r = cur.fetchone()
                 if r:
                     (xorg, xreportid, xdomain,xserial) = r
-                    print(f"Already have {xorg} {xdomain} {xreportid} {xserial}")
+                    print(f"??? Already have {xorg} {xdomain} {xreportid} {xserial}")
                     return
 
                 sql = """INSERT INTO report(mindate,maxdate,domain,org,reportid,email,extra_contact_info,policy_adkim,policy_aspf,policy_p,
@@ -257,7 +272,7 @@ def dmagg(h,f):
                             continue
                     cur.execute("""INSERT INTO rptrecord(serial,ip,ip6,rcount,disposition,reason,spf_align,dkim_align,identifier_hfrom)
                         VALUES(%s, inet_aton(%s), inet6_aton(%s), %s, %s, %s, %s, %s, %s)""",
-                        (rptserial, ip4, ip6, count, disp, reason, dkim_align, spf_align, identifier_hfrom))
+                        (rptserial, ip4, ip6, count, disp, reason, spf_align, dkim_align, identifier_hfrom))
                     recserial = cur.lastrowid
 
                     # list of DKIM and SPF results
@@ -309,7 +324,7 @@ def dmagg(h,f):
             break   # it worked
         except (pymysql.err.OperationalError, pymysql.err.InterfaceError) as err:
             if err.args[0] in (0,1213,1205,2013):
-                print(f"update deadlock {t} {parent}, try again", err, flush=True)
+                print(f"update deadlock {t}, try again", err, flush=True)
                 sleep(5)
                 db.ping(reconnect=True)  # in case of timeouts
                 continue
@@ -318,12 +333,31 @@ def dmagg(h,f):
     # end of dmagg
                 
 if __name__ == "__main__":
+    import argparse
     import sys
+
+    parser = argparse.ArgumentParser(
+                    prog='DMARC Aggregate',
+                    description='Parse aggregate reports')
+    parser.add_argument("-d", action='store_true', help='Debug')
+    parser.add_argument("-f", action='store_true', help='Read filenames from stdin')
+    parser.add_argument('files', nargs='*')
+    args = parser.parse_args()
     
-    if(len(sys.argv) < 2):
-        dmagg(sys.stdin,"stdin");
-    else:
-        for f in sys.argv[1:]:
+    debug = args.d
+    if debug:
+        print("debugging")
+    if args.f:
+        for fn in sys.stdin:
+            f = fn.strip()
             print("===", f)
             with  open(f) as h:
                 dmagg(h, f)
+            
+    elif args.files:
+        for f in args.files:
+            print("===", f)
+            with  open(f) as h:
+                dmagg(h, f)
+    else:
+        dmagg(sys.stdin,"stdin");
